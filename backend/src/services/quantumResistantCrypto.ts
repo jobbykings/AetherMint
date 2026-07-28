@@ -58,7 +58,7 @@ export class QuantumResistantCrypto {
       64
     );
     
-    return Buffer.concat([salt, derivedKey]).toString('hex');
+    return Buffer.concat([salt, Buffer.from(derivedKey)]).toString('hex');
   }
 
   /**
@@ -183,7 +183,7 @@ export class QuantumResistantCrypto {
     purposes.forEach(purpose => {
       const info = Buffer.from(`quantum-resistant-${purpose}`);
       const derivedKey = crypto.hkdfSync('sha512', masterBuffer, Buffer.alloc(0), info, 32);
-      keys[purpose] = derivedKey.toString('hex');
+      keys[purpose] = Buffer.from(derivedKey).toString('hex');
     });
     
     return keys;

@@ -48,6 +48,10 @@ export const authMiddleware = async (
   }
 };
 
+export const authenticateToken = authMiddleware;
+export { authMiddleware as authenticate };
+
+// requireRole must be defined BEFORE its usage in helper exports
 export const requireRole = (roles: UserRole[]) => {
   return (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
     if (!req.user) {
@@ -62,6 +66,8 @@ export const requireRole = (roles: UserRole[]) => {
   };
 };
 
-export const requireInstructor = requireRole([UserRole.EDUCATOR, UserRole.ADMIN]);
+export const requireEducatorOrAdmin = requireRole([UserRole.INSTRUCTOR, UserRole.ADMIN]);
+export const requireStudentOrAbove = requireRole([UserRole.STUDENT, UserRole.INSTRUCTOR, UserRole.ADMIN]);
+export const requireInstructor = requireRole([UserRole.INSTRUCTOR, UserRole.ADMIN]);
 export const requireAdmin = requireRole([UserRole.ADMIN]);
-export const requireStudent = requireRole([UserRole.STUDENT, UserRole.EDUCATOR, UserRole.ADMIN]);
+export const requireStudent = requireRole([UserRole.STUDENT, UserRole.INSTRUCTOR, UserRole.ADMIN]);

@@ -2,11 +2,19 @@ import { Request, Response } from 'express';
 import quantumCrypto from '../services/quantumResistantCrypto';
 import { Redis } from 'ioredis';
 
-const redis = new Redis({
-  host: process.env.REDIS_HOST || 'localhost',
-  port: parseInt(process.env.REDIS_PORT || '6379'),
-  password: process.env.REDIS_PASSWORD
-});
+let redisInstance: Redis | null = null;
+
+const getRedis = (): Redis => {
+  if (!redisInstance) {
+    redisInstance = new Redis({
+      host: process.env.REDIS_HOST || 'localhost',
+      port: parseInt(process.env.REDIS_PORT || '6379'),
+      password: process.env.REDIS_PASSWORD,
+      lazyConnect: true,
+    });
+  }
+  return redisInstance;
+};
 
 /**
  * Controller for secure communication endpoints
@@ -58,7 +66,7 @@ export class SecureCommController {
 
       // Store shared secret in Redis with expiration
       const secretKey = `shared-secret:${userId}:${peerId}`;
-      await redis.setex(secretKey, 86400, sharedSecret); // 24 hours
+      await getRedis().setex(secretKey, 86400, sharedSecret); // 24 hours
 
       res.json({
         success: true,
@@ -216,10 +224,11 @@ export class SecureCommController {
     try {
       const { userId } = req.params;
 
+      const rds = getRedis();
       const [sessionKeys, messageKeys, roomKeys] = await Promise.all([
-        redis.keys('secure-session:*'),
-        redis.keys(`messages:${userId}`),
-        redis.keys('secure-room:*')
+        rds.keys('secure-session:*'),
+        rds.keys(`messages:${userId}`),
+        rds.keys('secure-room:*')
       ]);
 
       res.json({

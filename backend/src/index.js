@@ -1,3 +1,7 @@
+const express = require('express');
+const helmet = require('helmet');
+const cors = require('cors');
+const dotenv = require('dotenv');
 const { createServer } = require('http');
 
 const { connectRedis } = require('./utils/redis');
@@ -20,6 +24,7 @@ const {
   advancedRestrictions,
   requestSanitizer
 } = require('./middleware/security');
+const { inputSanitizer } = require('./middleware/inputSanitizer');
 const { globalLimiter } = require('./middleware/rateLimiter');
 const { authenticateToken, requireAdmin } = require('./middleware/auth');
 
@@ -81,6 +86,9 @@ app.use(helmet());
 app.use(cors());
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true }));
+
+// Input sanitization - protect against XSS, SQL injection, NoSQL injection
+app.use(inputSanitizer);
 
 // Request logging middleware
 app.use((req, res, next) => {

@@ -1,5 +1,44 @@
 const jwt = require('jsonwebtoken');
-const { hasPermission, hasRoleLevel, UserRole } = require('../utils/roles');
+
+// Inline UserRole constants to avoid cross-module TypeScript dependency
+const UserRole = {
+  STUDENT: 'student',
+  INSTRUCTOR: 'instructor',
+  ADMIN: 'admin',
+  MODERATOR: 'moderator',
+};
+
+const ROLE_HIERARCHY = {
+  [UserRole.STUDENT]: 1,
+  [UserRole.INSTRUCTOR]: 2,
+  [UserRole.MODERATOR]: 3,
+  [UserRole.ADMIN]: 4,
+};
+
+const ROLE_PERMISSIONS = {
+  [UserRole.STUDENT]: ['course:read', 'course:enroll', 'progress:track', 'certificate:view', 'quiz:read', 'content:read', 'user:read'],
+  [UserRole.INSTRUCTOR]: ['course:create', 'course:read', 'course:update', 'course:enroll', 'course:grade', 'progress:track', 'certificate:view', 'quiz:create', 'quiz:read', 'quiz:update', 'content:create', 'content:read', 'content:update', 'user:read'],
+  [UserRole.MODERATOR]: ['course:read', 'quiz:read', 'content:read', 'moderation:content', 'moderation:users', 'moderation:dispute', 'user:read', 'analytics:read'],
+  [UserRole.ADMIN]: [
+    'course:create', 'course:read', 'course:update', 'course:delete', 'course:enroll', 'course:grade',
+    'progress:track', 'certificate:view', 'quiz:create', 'quiz:read', 'quiz:update', 'quiz:delete',
+    'user:read', 'user:update', 'user:delete', 'user:assign_role',
+    'moderation:content', 'moderation:users', 'moderation:dispute',
+    'analytics:read', 'report:generate', 'system:config', 'system:manage',
+    'transaction:read', 'transaction:manage', 'content:create', 'content:read', 'content:update', 'content:delete',
+  ],
+};
+
+const hasPermission = (role, permission) => {
+  const permissions = ROLE_PERMISSIONS[role] || [];
+  return permissions.includes(permission);
+};
+
+const hasRoleLevel = (userRole, requiredRole) => {
+  const userLevel = ROLE_HIERARCHY[userRole] || 0;
+  const requiredLevel = ROLE_HIERARCHY[requiredRole] || 0;
+  return userLevel >= requiredLevel;
+};
 
 /**
  * JWT Authentication Middleware
@@ -143,7 +182,7 @@ const requireSelfOrAdmin = (userIdParam = 'userId') => {
 /**
  * Educator or admin middleware
  */
-const requireEducatorOrAdmin = requireRole([UserRole.EDUCATOR, UserRole.ADMIN]);
+const requireEducatorOrAdmin = requireRole([UserRole.INSTRUCTOR, UserRole.ADMIN]);
 
 /**
  * Admin only middleware
@@ -153,7 +192,7 @@ const requireAdmin = requireRole([UserRole.ADMIN]);
 /**
  * Student or above middleware (all roles)
  */
-const requireStudentOrAbove = requireRole([UserRole.STUDENT, UserRole.EDUCATOR, UserRole.ADMIN]);
+const requireStudentOrAbove = requireRole([UserRole.STUDENT, UserRole.INSTRUCTOR, UserRole.ADMIN]);
 
 module.exports = {
   authenticateToken,

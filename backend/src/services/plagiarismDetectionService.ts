@@ -542,6 +542,20 @@ export class PlagiarismDetectionService {
 
     this.cache.set(contentHash, cacheEntry);
   }
+
+  /**
+   * Check similarity of text against plagiarism sources.
+   * Compatibility method for grading service integration.
+   */
+  async checkSimilarity(text: string, sourceId: string): Promise<{ isOriginal: boolean; similarityScore: number }> {
+    // Use the text analyzer to determine similarity
+    const matches = await this.textAnalyzer.semanticSimilarity(text, 'medium');
+    const maxSimilarity = matches.reduce((max, m) => Math.max(max, m.similarityPercentage), 0);
+    return {
+      isOriginal: maxSimilarity < 30, // Below 30% similarity = original
+      similarityScore: maxSimilarity,
+    };
+  }
 }
 
 // Supporting classes (to be implemented)
@@ -632,3 +646,5 @@ class TextSimilarityAnalyzer {
     return [];
   }
 }
+
+export default new PlagiarismDetectionService();

@@ -457,6 +457,37 @@ export class CodeExecutionService {
     // In a real implementation, this would clean up Docker containers and temporary files
     console.log("Cleaning up execution resources...");
   }
+
+  /**
+   * Evaluate code against test cases (compatibility method for grading service).
+   */
+  async evaluate(code: string, language: string, testCases: Array<{ input: string; expectedOutput: string; name?: string }>): Promise<{ success: boolean; error?: string; testResults: Array<{ passed: boolean }>; stats: { runtime: number } }> {
+    const startTime = Date.now();
+    
+    if (!this.languageConfigs.has(language)) {
+      return { success: false, error: `Unsupported language: ${language}`, testResults: [], stats: { runtime: 0 } };
+    }
+
+    try {
+      const results = await this.runTests(
+        { id: '', userId: '', assignmentId: '', code, language, submittedAt: new Date(), status: 'submitted' } as any,
+        testCases
+      );
+      const runtime = Date.now() - startTime;
+      return {
+        success: true,
+        testResults: results.map(r => ({ passed: r.passed })),
+        stats: { runtime },
+      };
+    } catch (error) {
+      return {
+        success: false,
+        error: error instanceof Error ? error.message : 'Execution failed',
+        testResults: [],
+        stats: { runtime: Date.now() - startTime },
+      };
+    }
+  }
 }
 
 export default new CodeExecutionService();
